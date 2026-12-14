@@ -6,27 +6,27 @@ var SupportedLanguages = map[string]bool{
 }
 
 type LintRequest struct {
-	Language string
-	Code     string
+	Language string `json:"languages"`
+	Code     string `json:"code"`
 }
 
 type LintResponse struct {
-	Language string
-	Issue    []LintIssue
-	Metadata LintMetadata
+	Language string       `json:"language"`
+	Issues   []LintIssue  `json:"issues"`
+	Metadata LintMetadata `json:"metadata"`
 }
 
 type LintIssue struct {
-	Lines       string
-	Explanation string
-	Fix         string
+	Lines       string `json:"lines"`
+	Explanation string `json:"explanation"`
+	Fix         string `json:"fix"`
 }
 
 type LintMetadata struct {
-	Cached bool
-	Mode   string
+	Cached bool   `json:"cached"`
+	Model  string `json:"model"`
 }
 
 type ErrorResponse struct {
-	Error string
+	Error string `json:"error"`
 }
