@@ -3,6 +3,7 @@ package handler
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"time"
@@ -30,7 +31,26 @@ func NewLintHandler(linter Linter, timeout time.Duration, logger *slog.Logger) *
 	}
 }
 
-func (h *LintHandler) HandleLint(w http.ResponseWriter, r *http.Request)
+func (h *LintHandler) HandleLint(w http.ResponseWriter, r *http.Request) {
+	r.Body = http.MaxBytesReader(w, r.Body, maxRequestBodyBytes)
+
+	var req model.LintRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeJSON(w, http.StatusBadRequest, model.ErrorResponse{
+			Error: "Invalid JSON request body",
+		})
+	}
+
+	ctx, cancel := context.WithTimeout(r.Context(), h.timeout)
+	defer cancel()
+
+	res, err := h.linter.Lint(ctx, req)
+	if err != nil {
+		// TODO: handle error
+		fmt.Errorf("error: %v", err)
+	}
+	writeJSON(w, http.StatusOK, res)
+}
 
 func writeJSON(w http.ResponseWriter, status int, payload any) {
 	w.Header().Set("Content-Type", "application/json")
