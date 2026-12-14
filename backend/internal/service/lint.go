@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"log/slog"
 	"strings"
@@ -11,8 +12,15 @@ import (
 
 const maxCodeBytes = 20_000
 
+type CompletionRequest struct {
+	SystemPrompt string
+	UserPrompt   string
+	SchemaName   string
+	Schema       json.RawMessage
+}
+
 type LLM interface {
-	Complete(ctx context.Context, systemPrompt, userPrompt string) (string, error)
+	Complete(ctx context.Context, req CompletionRequest) (string, error)
 }
 
 type LintService struct {
