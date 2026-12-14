@@ -45,9 +45,26 @@ func (s *LintService) Lint(ctx context.Context, req model.LintRequest) (model.Li
 	if err != nil {
 		return model.LintResponse{}, err
 	}
-	_, _ = lang, code
 
-	return model.LintResponse{}, nil
+	raw, err := s.llm.Complete(ctx, buildPrompts(lang, code))
+	if err != nil {
+		return model.LintResponse{}, fmt.Errorf("llm completion: %w", err)
+	}
+
+	issues, dropped, err := parseIssues(raw)
+	if err != nil {
+		s.logger.Error("unparseable llm response", "error", err, "response_bytes", len(raw))
+		return model.LintResponse{}, fmt.Errorf("parse llm response: %w", err)
+	}
+	if dropped > 0 {
+		s.logger.Warn("dropped incomplete issues from llm response", "dropped", dropped)
+	}
+
+	return model.LintResponse{
+		Language: lang,
+		Issues:   issues,
+		Metadata: model.LintMetadata{Model: s.modelName},
+	}, nil
 }
 
 func validate(req model.LintRequest) (lang, code string, err error) {
