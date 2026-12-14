@@ -25,6 +25,8 @@ func main() {
 	defer stop()
 
 	mux := http.NewServeMux()
+	mux.HandleFunc("GET /healthz", handler.HandleHealthz)
+
 	var h http.Handler = mux
 	h = handler.CORS(cfg.AllowedOrigin, h)
 	h = handler.Logger(logger, h)
