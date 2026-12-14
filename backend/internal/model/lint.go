@@ -6,7 +6,7 @@ var SupportedLanguages = map[string]bool{
 }
 
 type LintRequest struct {
-	Language string `json:"languages"`
+	Language string `json:"language"`
 	Code     string `json:"code"`
 }
 
