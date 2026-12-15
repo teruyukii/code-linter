@@ -4,6 +4,9 @@ import "encoding/json"
 
 const lintResultSchemaName = "lint_result"
 
+// must match model.LintIssue json tags.
+// strict mode needs every property in required and additionalProperties false on every object.
+// ref https://console.groq.com/docs/structured-outputs
 var lintResultSchema = json.RawMessage(`{
   "type": "object",
   "properties": {
