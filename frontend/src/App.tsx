@@ -26,9 +26,15 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { LANGUAGES, type Language } from "@/types/lint";
+
+const LANGUAGE_LABELS: Record<Language, string> = {
+  go: "Go",
+  typescript: "TypeScript",
+};
 
 function App() {
-  const [language, setLanguage] = useState<"go" | "typescript">("go");
+  const [language, setLanguage] = useState<Language>("go");
   const [code, setCode] = useState("");
 
   return (
@@ -38,14 +44,17 @@ function App() {
       <div className="flex gap-2">
         <Select
           value={language}
-          onValueChange={(v) => setLanguage(v as "go" | "typescript")}
+          onValueChange={(v) => setLanguage(v as Language)}
         >
           <SelectTrigger className="w-40">
             <SelectValue placeholder="Language" />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="go">Go</SelectItem>
-            <SelectItem value="typescript">TypeScript</SelectItem>
+            {LANGUAGES.map((lang) => (
+              <SelectItem key={lang} value={lang}>
+                {LANGUAGE_LABELS[lang]}
+              </SelectItem>
+            ))}
           </SelectContent>
         </Select>
         <Tooltip>

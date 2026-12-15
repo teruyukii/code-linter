@@ -5,9 +5,7 @@ import { createTheme } from "@uiw/codemirror-themes";
 import CodeMirror, { type Extension } from "@uiw/react-codemirror";
 import { useMemo } from "react";
 import { cn } from "@/lib/utils";
-
-// TODO: move to src/types/lint.ts when the API types are added
-type Language = "go" | "typescript";
+import type { Language } from "@/types/lint";
 
 const languageExtensions: Record<Language, () => Extension> = {
   go: () => go(),
