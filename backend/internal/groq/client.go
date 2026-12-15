@@ -1,0 +1,111 @@
+package groq
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"net/http"
+	"time"
+
+	"github.com/teruyukii/code-linter/backend/internal/service"
+)
+
+const (
+	defaultBaseURL   = "https://api.groq.com/openai/v1"
+	httpTimeout      = 60 * time.Second
+	temperature      = 0.1
+	maxResponseBytes = 1 << 20 // 1 MiB
+)
+
+type Client struct {
+	apiKey     string
+	model      string
+	baseURL    string
+	httpClient *http.Client
+}
+
+func NewClient(apiKey, model string) *Client {
+	return &Client{
+		apiKey:  apiKey,
+		model:   model,
+		baseURL: defaultBaseURL,
+		httpClient: &http.Client{
+			Timeout: httpTimeout,
+		},
+	}
+}
+
+// Complete sends req to Groq's chat completions API and returns the raw text of the reply.
+func (c *Client) Complete(ctx context.Context, req service.CompletionRequest) (string, error) {
+	chatReq := chatRequest{
+		Model:       c.model,
+		Temperature: temperature,
+		Messages: []message{
+			{Role: "system", Content: req.SystemPrompt},
+			{Role: "user", Content: req.UserPrompt},
+		},
+	}
+	if req.Schema != nil {
+		chatReq.ResponseFormat = &responseFormat{
+			Type: "json_schema",
+			JSONSchema: jsonSchema{
+				Name:   req.SchemaName,
+				Strict: true,
+				Schema: req.Schema,
+			},
+		}
+	}
+
+	body, err := json.Marshal(chatReq)
+	if err != nil {
+		return "", fmt.Errorf("groq: encode request: %w", err)
+	}
+
+	// ctx carries the handler's deadline, so it cancels this call.
+	httpReq, err := http.NewRequestWithContext(ctx, http.MethodPost, c.baseURL+"/chat/completions", bytes.NewReader(body))
+	if err != nil {
+		return "", fmt.Errorf("groq: build request: %w", err)
+	}
+	httpReq.Header.Set("Authorization", "Bearer "+c.apiKey)
+	httpReq.Header.Set("Content-Type", "application/json")
+
+	resp, err := c.httpClient.Do(httpReq)
+	if err != nil {
+		return "", fmt.Errorf("groq request: %w", err)
+	}
+	defer resp.Body.Close()
+
+	data, err := io.ReadAll(io.LimitReader(resp.Body, maxResponseBytes))
+	if err != nil {
+		return "", fmt.Errorf("groq: read response: %w", err)
+	}
+
+	if resp.StatusCode != http.StatusOK {
+		return "", statusError(resp.StatusCode, data)
+	}
+
+	var chatResp chatResponse
+	if err := json.Unmarshal(data, &chatResp); err != nil {
+		return "", fmt.Errorf("groq: decode response: %w", err)
+	}
+	if len(chatResp.Choices) == 0 {
+		return "", errors.New("groq: response has no choices")
+	}
+
+	choice := chatResp.Choices[0]
+	if choice.FinishReason == "length" {
+		return "", errors.New("groq: response truncated (finish_reason=length)")
+	}
+	return choice.Message.Content, nil
+}
+
+func statusError(status int, body []byte) error {
+	var errResp errorResponse
+	if err := json.Unmarshal(body, &errResp); err == nil && errResp.Error.Message != "" {
+		return fmt.Errorf("groq: status %d: %s", status, errResp.Error.Message)
+	}
+	return fmt.Errorf("groq: status %d", status)
+}

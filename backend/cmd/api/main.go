@@ -11,7 +11,9 @@ import (
 	"time"
 
 	"github.com/teruyukii/code-linter/backend/internal/config"
+	"github.com/teruyukii/code-linter/backend/internal/groq"
 	"github.com/teruyukii/code-linter/backend/internal/handler"
+	"github.com/teruyukii/code-linter/backend/internal/service"
 )
 
 func main() {
@@ -26,8 +28,13 @@ func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
+	llm := groq.NewClient(cfg.GroqAPIKey, cfg.GroqModel)
+	svc := service.NewLintService(llm, cfg.GroqModel, logger)
+	lintHandler := handler.NewLintHandler(svc, cfg.RequestTimeout, logger)
+
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", handler.HandleHealthz)
+	mux.HandleFunc("POST /lint", lintHandler.HandleLint)
 
 	var h http.Handler = mux
 	h = handler.CORS(cfg.AllowedOrigin, h)

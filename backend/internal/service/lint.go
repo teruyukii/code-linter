@@ -19,6 +19,8 @@ type CompletionRequest struct {
 	Schema       json.RawMessage
 }
 
+// LLM only returns text. prompts and parsing stay in the service so the client
+// has no lint logic.
 type LLM interface {
 	Complete(ctx context.Context, req CompletionRequest) (string, error)
 }
