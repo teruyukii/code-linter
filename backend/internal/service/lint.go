@@ -57,6 +57,14 @@ func (s *LintService) Lint(ctx context.Context, req model.LintRequest) (model.Li
 		return model.LintResponse{}, err
 	}
 
+	key := cacheKey(lang, code)
+	if s.cache != nil {
+		if res, ok := s.cache.Get(key); ok {
+			res.Metadata.Cached = true
+			return res, nil
+		}
+	}
+
 	raw, err := s.llm.Complete(ctx, buildPrompts(lang, code))
 	if err != nil {
 		return model.LintResponse{}, fmt.Errorf("llm completion: %w", err)
@@ -71,11 +79,15 @@ func (s *LintService) Lint(ctx context.Context, req model.LintRequest) (model.Li
 		s.logger.Warn("dropped incomplete issues from llm response", "dropped", dropped)
 	}
 
-	return model.LintResponse{
+	res := model.LintResponse{
 		Language: lang,
 		Issues:   issues,
 		Metadata: model.LintMetadata{Model: s.modelName},
-	}, nil
+	}
+	if s.cache != nil {
+		s.cache.Set(key, res)
+	}
+	return res, nil
 }
 
 func validate(req model.LintRequest) (lang, code string, err error) {
