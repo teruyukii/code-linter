@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log/slog"
 	"strings"
@@ -26,6 +27,13 @@ type CompletionRequest struct {
 type LLM interface {
 	Complete(ctx context.Context, req CompletionRequest) (string, error)
 }
+
+var ErrRateLimited = errors.New("llm rate limited")
+
+type rateLimitedError struct{ err error }
+
+func (e rateLimitedError) Error() string   { return e.err.Error() }
+func (e rateLimitedError) Unwrap() []error { return []error{model.ErrRateLimited, e.err} }
 
 type Cache interface {
 	Get(key string) (model.LintResponse, bool)
@@ -67,6 +75,9 @@ func (s *LintService) Lint(ctx context.Context, req model.LintRequest) (model.Li
 
 	raw, err := s.llm.Complete(ctx, buildPrompts(lang, code))
 	if err != nil {
+		if errors.Is(err, ErrRateLimited) {
+			err = rateLimitedError{err}
+		}
 		return model.LintResponse{}, fmt.Errorf("llm completion: %w", err)
 	}
 
@@ -93,17 +104,17 @@ func (s *LintService) Lint(ctx context.Context, req model.LintRequest) (model.Li
 func validate(req model.LintRequest) (lang, code string, err error) {
 	lang = strings.ToLower(strings.TrimSpace(req.Language))
 	if lang == "" {
-		return "", "", model.NewInputError(model.CodeLanguageRequired, "Language is required")
+		return "", "", model.NewInputError("Language is required")
 	}
 	if !model.SupportedLanguages[lang] {
-		return "", "", model.NewInputError(model.CodeUnsupportedLanguage, fmt.Sprintf("Unsupported language %q", req.Language))
+		return "", "", model.NewInputError(fmt.Sprintf("Unsupported language %q", req.Language))
 	}
 
 	if strings.TrimSpace(req.Code) == "" {
-		return "", "", model.NewInputError(model.CodeCodeRequired, "Code is required")
+		return "", "", model.NewInputError("Code is required")
 	}
 	if len(req.Code) > maxCodeBytes {
-		return "", "", model.NewInputError(model.CodeCodeTooLarge, fmt.Sprintf("Code exceeds %d bytes", maxCodeBytes))
+		return "", "", model.NewInputError(fmt.Sprintf("Code exceeds %d bytes", maxCodeBytes))
 	}
 
 	return lang, req.Code, nil
