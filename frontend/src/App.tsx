@@ -1,4 +1,6 @@
+import { useState } from "react";
 import { toast } from "sonner";
+import { CodeEditor } from "@/components/code-editor";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -19,7 +21,6 @@ import {
 } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Textarea } from "@/components/ui/textarea";
 import {
   Tooltip,
   TooltipContent,
@@ -27,12 +28,18 @@ import {
 } from "@/components/ui/tooltip";
 
 function App() {
+  const [language, setLanguage] = useState<"go" | "typescript">("go");
+  const [code, setCode] = useState("");
+
   return (
     <main className="mx-auto flex min-h-svh max-w-3xl flex-col gap-6 p-8">
       <h1 className="text-3xl font-bold">Multi Language Linter</h1>
 
       <div className="flex gap-2">
-        <Select defaultValue="go">
+        <Select
+          value={language}
+          onValueChange={(v) => setLanguage(v as "go" | "typescript")}
+        >
           <SelectTrigger className="w-40">
             <SelectValue placeholder="Language" />
           </SelectTrigger>
@@ -49,7 +56,13 @@ function App() {
         </Tooltip>
       </div>
 
-      <Textarea className="min-h-40 font-mono" placeholder="Paste code here" />
+      <CodeEditor
+        value={code}
+        onChange={setCode}
+        language={language}
+        placeholder="Paste code here"
+        className="h-72"
+      />
 
       <Separator />
 
