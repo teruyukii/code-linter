@@ -1,8 +1,19 @@
+import { CodeEditor } from "@/components/code-editor";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
-import type { LintIssue } from "@/types/lint";
+import type { Language, LintIssue } from "@/types/lint";
 
-function IssueCard({ issue }: { issue: LintIssue }) {
+type IssueCardProps = {
+  issue: LintIssue;
+  language: Language;
+};
+
+function firstLine(lines: string): number {
+  const match = /\d+/.exec(lines);
+  return match ? Number(match[0]) : 1;
+}
+
+function IssueCard({ issue, language }: IssueCardProps) {
   return (
     <Card size="sm">
       <CardContent className="flex flex-col gap-3">
@@ -10,9 +21,12 @@ function IssueCard({ issue }: { issue: LintIssue }) {
           {issue.lines}
         </Badge>
         <p className="text-sm">{issue.explanation}</p>
-        <pre className="overflow-x-auto rounded-md bg-muted p-3 font-mono text-sm">
-          {issue.fix}
-        </pre>
+        <CodeEditor
+          value={issue.fix}
+          language={language}
+          firstLineNumber={firstLine(issue.lines)}
+          readOnly
+        />
       </CardContent>
     </Card>
   );
