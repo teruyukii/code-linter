@@ -2,7 +2,11 @@ import { go } from "@codemirror/lang-go";
 import { javascript } from "@codemirror/lang-javascript";
 import { tags as t } from "@lezer/highlight";
 import { createTheme } from "@uiw/codemirror-themes";
-import CodeMirror, { type Extension } from "@uiw/react-codemirror";
+import CodeMirror, {
+  EditorView,
+  type Extension,
+  lineNumbers,
+} from "@uiw/react-codemirror";
 import { useMemo } from "react";
 import { cn } from "@/lib/utils";
 import type { Language } from "@/types/lint";
@@ -61,10 +65,12 @@ const stoneTheme = createTheme({
 
 type CodeEditorProps = {
   value: string;
-  onChange: (value: string) => void;
+  onChange?: (value: string) => void;
   language: Language;
   placeholder?: string;
   className?: string;
+  readOnly?: boolean;
+  firstLineNumber?: number;
 };
 
 function CodeEditor({
@@ -73,10 +79,16 @@ function CodeEditor({
   language,
   placeholder,
   className,
+  readOnly = false,
+  firstLineNumber = 1,
 }: CodeEditorProps) {
   const extensions = useMemo(
-    () => [languageExtensions[language]()],
-    [language],
+    () => [
+      languageExtensions[language](),
+      lineNumbers({ formatNumber: (n) => String(n + firstLineNumber - 1) }),
+      ...(readOnly ? [EditorView.lineWrapping] : []),
+    ],
+    [language, readOnly, firstLineNumber],
   );
 
   return (
@@ -96,7 +108,15 @@ function CodeEditor({
         placeholder={placeholder}
         height="100%"
         className="h-full"
-        basicSetup={{ foldGutter: false, autocompletion: false }}
+        editable={!readOnly}
+        readOnly={readOnly}
+        basicSetup={{
+          foldGutter: false,
+          lineNumbers: false,
+          autocompletion: false,
+          highlightActiveLine: !readOnly,
+          highlightActiveLineGutter: !readOnly,
+        }}
       />
     </div>
   );

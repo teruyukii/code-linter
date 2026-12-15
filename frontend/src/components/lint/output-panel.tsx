@@ -7,7 +7,6 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useLintStore } from "@/stores/lint-store";
 
@@ -19,9 +18,9 @@ function OutputPanel() {
         <CardDescription>Logic errors found in your code.</CardDescription>
       </CardHeader>
       <CardContent className="flex min-h-0 flex-1 flex-col">
-        <ScrollArea className="min-h-72 flex-1 lg:min-h-0">
+        <div className="min-h-72 flex-1 overflow-y-auto p-px lg:min-h-0">
           <OutputContent />
-        </ScrollArea>
+        </div>
       </CardContent>
     </Card>
   );
@@ -53,15 +52,13 @@ function OutputContent() {
   if (status === "success" && result) {
     if (result.issues.length === 0) {
       return (
-        <p className="text-sm text-muted-foreground">
-          No logic errors found.
-        </p>
+        <p className="text-sm text-muted-foreground">No logic errors found.</p>
       );
     }
     return (
       <div className="flex flex-col gap-4">
         {result.issues.map((issue, i) => (
-          <IssueCard key={i} issue={issue} />
+          <IssueCard key={i} issue={issue} language={result.language} />
         ))}
       </div>
     );
