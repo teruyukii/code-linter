@@ -17,7 +17,7 @@ type Client struct {
 	httpClient *http.Client
 }
 
-func NewClient(apiKey, model string, timeout time.Duration) *Client {
+func NewClient(apiKey, model string) *Client {
 	return &Client{
 		apiKey:  apiKey,
 		model:   model,
