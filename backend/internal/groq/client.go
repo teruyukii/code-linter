@@ -83,6 +83,9 @@ func (c *Client) Complete(ctx context.Context, req service.CompletionRequest) (s
 		return "", fmt.Errorf("groq: read response: %w", err)
 	}
 
+	if resp.StatusCode == http.StatusTooManyRequests {
+		return "", fmt.Errorf("%w: %w", service.ErrRateLimited, statusError(resp.StatusCode, data))
+	}
 	if resp.StatusCode != http.StatusOK {
 		return "", statusError(resp.StatusCode, data)
 	}

@@ -58,9 +58,13 @@ func (h *LintHandler) HandleLint(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *LintHandler) handleLintError(w http.ResponseWriter, err error) {
+	var inputErr *model.InputError
 	switch {
-	case errors.Is(err, model.ErrInvalidInput):
-		writeError(w, http.StatusBadRequest, err.Error())
+	case errors.As(err, &inputErr):
+		writeError(w, http.StatusBadRequest, inputErr.Message)
+	case errors.Is(err, model.ErrRateLimited):
+		h.logger.Warn("lint rate limited", "error", err)
+		writeError(w, http.StatusServiceUnavailable, "Linter is busy, please try again later")
 	case errors.Is(err, context.DeadlineExceeded):
 		h.logger.Warn("lint timed out", "error", err)
 		writeError(w, http.StatusGatewayTimeout, "Lint request timed out")
