@@ -10,9 +10,11 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/teruyukii/code-linter/backend/internal/cache"
 	"github.com/teruyukii/code-linter/backend/internal/config"
 	"github.com/teruyukii/code-linter/backend/internal/groq"
 	"github.com/teruyukii/code-linter/backend/internal/handler"
+	"github.com/teruyukii/code-linter/backend/internal/model"
 	"github.com/teruyukii/code-linter/backend/internal/service"
 )
 
@@ -29,7 +31,8 @@ func main() {
 	defer stop()
 
 	llm := groq.NewClient(cfg.GroqAPIKey, cfg.GroqModel)
-	svc := service.NewLintService(llm, cfg.GroqModel, logger)
+	lintCache := cache.New[model.LintResponse](cfg.CacheTTL, cfg.CacheMaxItems)
+	svc := service.NewLintService(llm, lintCache, cfg.GroqModel, logger)
 	lintHandler := handler.NewLintHandler(svc, cfg.RequestTimeout, logger)
 
 	mux := http.NewServeMux()

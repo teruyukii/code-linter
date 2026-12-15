@@ -2,6 +2,8 @@ package service
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"log/slog"
@@ -25,18 +27,25 @@ type LLM interface {
 	Complete(ctx context.Context, req CompletionRequest) (string, error)
 }
 
+type Cache interface {
+	Get(key string) (model.LintResponse, bool)
+	Set(key string, value model.LintResponse)
+}
+
 type LintService struct {
 	llm       LLM
+	cache     Cache
 	modelName string
 	logger    *slog.Logger
 }
 
-func NewLintService(llm LLM, modelName string, logger *slog.Logger) *LintService {
+func NewLintService(llm LLM, cache Cache, modelName string, logger *slog.Logger) *LintService {
 	if logger == nil {
 		logger = slog.Default()
 	}
 	return &LintService{
 		llm:       llm,
+		cache:     cache,
 		modelName: modelName,
 		logger:    logger,
 	}
@@ -46,6 +55,14 @@ func (s *LintService) Lint(ctx context.Context, req model.LintRequest) (model.Li
 	lang, code, err := validate(req)
 	if err != nil {
 		return model.LintResponse{}, err
+	}
+
+	key := cacheKey(lang, code)
+	if s.cache != nil {
+		if res, ok := s.cache.Get(key); ok {
+			res.Metadata.Cached = true
+			return res, nil
+		}
 	}
 
 	raw, err := s.llm.Complete(ctx, buildPrompts(lang, code))
@@ -62,11 +79,15 @@ func (s *LintService) Lint(ctx context.Context, req model.LintRequest) (model.Li
 		s.logger.Warn("dropped incomplete issues from llm response", "dropped", dropped)
 	}
 
-	return model.LintResponse{
+	res := model.LintResponse{
 		Language: lang,
 		Issues:   issues,
 		Metadata: model.LintMetadata{Model: s.modelName},
-	}, nil
+	}
+	if s.cache != nil {
+		s.cache.Set(key, res)
+	}
+	return res, nil
 }
 
 func validate(req model.LintRequest) (lang, code string, err error) {
@@ -86,4 +107,9 @@ func validate(req model.LintRequest) (lang, code string, err error) {
 	}
 
 	return lang, req.Code, nil
+}
+
+func cacheKey(lang, code string) string {
+	sum := sha256.Sum256([]byte(lang + "\x00" + code))
+	return hex.EncodeToString(sum[:])
 }

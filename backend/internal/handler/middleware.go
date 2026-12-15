@@ -34,7 +34,6 @@ func CORS(allowedOrigin string, next http.Handler) http.Handler {
 		w.Header().Set("Access-Control-Allow-Origin", allowedOrigin)
 		w.Header().Set("Access-Control-Allow-Methods", "POST, GET, OPTIONS")
 		w.Header().Set("Access-Control-Allow-Headers", "Content-Type")
-		w.Header().Set("Access-Control-Expose-Headers", "X-Cache")
 
 		if r.Method == http.MethodOptions {
 			w.WriteHeader(http.StatusNoContent)
