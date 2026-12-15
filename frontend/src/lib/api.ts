@@ -1,5 +1,10 @@
 import { API_URL } from "@/lib/config";
-import type { ErrorResponse, LintRequest, LintResponse } from "@/types/lint";
+import {
+  type ErrorResponse,
+  LANGUAGES,
+  type LintRequest,
+  type LintResponse,
+} from "@/types/lint";
 
 export class ApiError extends Error {
   readonly status: number;
@@ -56,6 +61,8 @@ function isLintResponse(body: unknown): body is LintResponse {
   return (
     typeof body === "object" &&
     body !== null &&
+    "language" in body &&
+    (LANGUAGES as readonly unknown[]).includes(body.language) &&
     "issues" in body &&
     Array.isArray(body.issues) &&
     "metadata" in body &&
