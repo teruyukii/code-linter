@@ -39,7 +39,10 @@ export const useLintStore = create<LintState>()((set, get) => ({
     set({ language, status: "idle", result: null, error: null });
   },
 
-  setCode: (code) => set({ code }),
+  setCode: (code) => {
+    abortInFlight();
+    set({ code, status: "idle", result: null, error: null });
+  },
 
   lint: async () => {
     const { language, code } = get();
