@@ -41,6 +41,5 @@ type choice struct {
 type errorResponse struct {
 	Error struct {
 		Message string `json:"message"`
-		Type    string `json:"type"`
 	} `json:"error"`
 }
