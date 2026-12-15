@@ -2,7 +2,7 @@ import { create } from "zustand";
 import { ApiError, lint as postLint } from "@/lib/api";
 import type { Language, LintResponse } from "@/types/lint";
 
-export type LintStatus = "idle" | "loading" | "success" | "error";
+type LintStatus = "idle" | "loading" | "success" | "error";
 
 type LintState = {
   language: Language;
@@ -13,15 +13,6 @@ type LintState = {
   setLanguage: (language: Language) => void;
   setCode: (code: string) => void;
   lint: () => Promise<void>;
-  reset: () => void;
-};
-
-const initialState = {
-  language: "go" as Language,
-  code: "",
-  status: "idle" as LintStatus,
-  result: null,
-  error: null,
 };
 
 let controller: AbortController | null = null;
@@ -32,7 +23,11 @@ function abortInFlight() {
 }
 
 export const useLintStore = create<LintState>()((set, get) => ({
-  ...initialState,
+  language: "go",
+  code: "",
+  status: "idle",
+  result: null,
+  error: null,
 
   setLanguage: (language) => {
     abortInFlight();
@@ -63,10 +58,5 @@ export const useLintStore = create<LintState>()((set, get) => ({
     } finally {
       if (controller === current) controller = null;
     }
-  },
-
-  reset: () => {
-    abortInFlight();
-    set(initialState);
   },
 }));
