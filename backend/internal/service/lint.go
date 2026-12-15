@@ -2,6 +2,8 @@ package service
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"log/slog"
@@ -25,18 +27,25 @@ type LLM interface {
 	Complete(ctx context.Context, req CompletionRequest) (string, error)
 }
 
+type Cache interface {
+	Get(key string) (model.LintResponse, bool)
+	Set(key string, value model.LintResponse)
+}
+
 type LintService struct {
 	llm       LLM
+	cache     Cache
 	modelName string
 	logger    *slog.Logger
 }
 
-func NewLintService(llm LLM, modelName string, logger *slog.Logger) *LintService {
+func NewLintService(llm LLM, cache Cache, modelName string, logger *slog.Logger) *LintService {
 	if logger == nil {
 		logger = slog.Default()
 	}
 	return &LintService{
 		llm:       llm,
+		cache:     cache,
 		modelName: modelName,
 		logger:    logger,
 	}
@@ -86,4 +95,9 @@ func validate(req model.LintRequest) (lang, code string, err error) {
 	}
 
 	return lang, req.Code, nil
+}
+
+func cacheKey(lang, code string) string {
+	sum := sha256.Sum256([]byte(lang + "\x00" + code))
+	return hex.EncodeToString(sum[:])
 }
