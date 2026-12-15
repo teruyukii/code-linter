@@ -2,11 +2,7 @@ import { go } from "@codemirror/lang-go";
 import { javascript } from "@codemirror/lang-javascript";
 import { tags as t } from "@lezer/highlight";
 import { createTheme } from "@uiw/codemirror-themes";
-import CodeMirror, {
-  EditorView,
-  type Extension,
-  lineNumbers,
-} from "@uiw/react-codemirror";
+import CodeMirror, { type Extension, lineNumbers } from "@uiw/react-codemirror";
 import { useMemo } from "react";
 import { cn } from "@/lib/utils";
 import type { Language } from "@/types/lint";
@@ -86,9 +82,8 @@ function CodeEditor({
     () => [
       languageExtensions[language](),
       lineNumbers({ formatNumber: (n) => String(n + firstLineNumber - 1) }),
-      ...(readOnly ? [EditorView.lineWrapping] : []),
     ],
-    [language, readOnly, firstLineNumber],
+    [language, firstLineNumber],
   );
 
   return (
