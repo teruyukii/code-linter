@@ -40,6 +40,8 @@ type choice struct {
 
 type errorResponse struct {
 	Error struct {
-		Message string `json:"message"`
+		Message          string `json:"message"`
+		Code             string `json:"code"`
+		FailedGeneration string `json:"failed_generation"`
 	} `json:"error"`
 }

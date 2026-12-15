@@ -64,6 +64,16 @@ func (c *Client) Complete(ctx context.Context, req service.CompletionRequest) (s
 		return "", fmt.Errorf("groq: encode request: %w", err)
 	}
 
+	out, err := c.send(ctx, body)
+	if errors.Is(err, errJSONValidate) {
+		out, err = c.send(ctx, body)
+	}
+	return out, err
+}
+
+var errJSONValidate = errors.New("groq: json_validate_failed")
+
+func (c *Client) send(ctx context.Context, body []byte) (string, error) {
 	// ctx carries the handler's deadline, so it cancels this call.
 	httpReq, err := http.NewRequestWithContext(ctx, http.MethodPost, c.baseURL+"/chat/completions", bytes.NewReader(body))
 	if err != nil {
@@ -108,7 +118,11 @@ func (c *Client) Complete(ctx context.Context, req service.CompletionRequest) (s
 func statusError(status int, body []byte) error {
 	var errResp errorResponse
 	if err := json.Unmarshal(body, &errResp); err == nil && errResp.Error.Message != "" {
-		return fmt.Errorf("groq: status %d: %s", status, errResp.Error.Message)
+		e := errResp.Error
+		if e.Code == "json_validate_failed" {
+			return fmt.Errorf("%w: status %d: %s failed_generation=%q", errJSONValidate, status, e.Message, e.FailedGeneration)
+		}
+		return fmt.Errorf("groq: status %d: %s", status, e.Message)
 	}
 	return fmt.Errorf("groq: status %d", status)
 }
