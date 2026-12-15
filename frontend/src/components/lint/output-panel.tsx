@@ -1,7 +1,9 @@
 import { IssueCard } from "@/components/lint/issue-card";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
 import {
   Card,
+  CardAction,
   CardContent,
   CardDescription,
   CardHeader,
@@ -11,11 +13,20 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useLintStore } from "@/stores/lint-store";
 
 function OutputPanel() {
+  const cached = useLintStore(
+    (s) => s.status === "success" && s.result?.metadata.cached === true,
+  );
+
   return (
     <Card className="flex min-h-0 flex-col">
       <CardHeader>
         <CardTitle>Review</CardTitle>
         <CardDescription>Logic errors found in your code.</CardDescription>
+        {cached && (
+          <CardAction>
+            <Badge variant="outline">Cached</Badge>
+          </CardAction>
+        )}
       </CardHeader>
       <CardContent className="flex min-h-0 flex-1 flex-col">
         <div className="min-h-72 flex-1 overflow-y-auto p-px lg:min-h-0">
