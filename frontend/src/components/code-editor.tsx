@@ -1,7 +1,6 @@
 import { go } from "@codemirror/lang-go";
 import { javascript } from "@codemirror/lang-javascript";
-import { tags as t } from "@lezer/highlight";
-import { createTheme } from "@uiw/codemirror-themes";
+import { vscodeDarkInit } from "@uiw/codemirror-theme-vscode";
 import CodeMirror, { type Extension, lineNumbers } from "@uiw/react-codemirror";
 import { useMemo } from "react";
 import { cn } from "@/lib/utils";
@@ -12,9 +11,7 @@ const languageExtensions: Record<Language, () => Extension> = {
   typescript: () => javascript({ typescript: true }),
 };
 
-// Uses the shadcn CSS variables so the editor follows the stone theme.
-const stoneTheme = createTheme({
-  theme: "dark",
+const editorTheme = vscodeDarkInit({
   settings: {
     background: "transparent",
     foreground: "var(--foreground)",
@@ -28,35 +25,6 @@ const stoneTheme = createTheme({
     gutterBorder: "transparent",
     fontFamily: "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
   },
-  styles: [
-    {
-      tag: [t.comment, t.lineComment, t.blockComment],
-      color: "var(--muted-foreground)",
-      fontStyle: "italic",
-    },
-    {
-      tag: [t.keyword, t.controlKeyword, t.moduleKeyword, t.operatorKeyword],
-      color: "oklch(0.76 0.12 300)",
-    },
-    {
-      tag: [t.string, t.special(t.string), t.regexp],
-      color: "oklch(0.8 0.12 150)",
-    },
-    { tag: [t.number, t.bool, t.null, t.atom], color: "oklch(0.8 0.13 60)" },
-    {
-      tag: [t.typeName, t.className, t.namespace],
-      color: "oklch(0.82 0.1 200)",
-    },
-    {
-      tag: [t.function(t.variableName), t.function(t.propertyName)],
-      color: "oklch(0.78 0.11 250)",
-    },
-    {
-      tag: [t.definition(t.variableName), t.propertyName],
-      color: "var(--foreground)",
-    },
-    { tag: [t.operator, t.punctuation], color: "var(--muted-foreground)" },
-  ],
 });
 
 type CodeEditorProps = {
@@ -99,7 +67,7 @@ function CodeEditor({
         value={value}
         onChange={onChange}
         extensions={extensions}
-        theme={stoneTheme}
+        theme={editorTheme}
         placeholder={placeholder}
         height="100%"
         className="h-full"
