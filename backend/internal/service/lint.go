@@ -93,17 +93,17 @@ func (s *LintService) Lint(ctx context.Context, req model.LintRequest) (model.Li
 func validate(req model.LintRequest) (lang, code string, err error) {
 	lang = strings.ToLower(strings.TrimSpace(req.Language))
 	if lang == "" {
-		return "", "", fmt.Errorf("%w: language is required", model.ErrInvalidInput)
+		return "", "", model.NewInputError(model.CodeLanguageRequired, "Language is required")
 	}
 	if !model.SupportedLanguages[lang] {
-		return "", "", fmt.Errorf("%w: unsupported language %q", model.ErrInvalidInput, req.Language)
+		return "", "", model.NewInputError(model.CodeUnsupportedLanguage, fmt.Sprintf("Unsupported language %q", req.Language))
 	}
 
 	if strings.TrimSpace(req.Code) == "" {
-		return "", "", fmt.Errorf("%w: code is required", model.ErrInvalidInput)
+		return "", "", model.NewInputError(model.CodeCodeRequired, "Code is required")
 	}
 	if len(req.Code) > maxCodeBytes {
-		return "", "", fmt.Errorf("%w: code exceeds %d bytes", model.ErrInvalidInput, maxCodeBytes)
+		return "", "", model.NewInputError(model.CodeCodeTooLarge, fmt.Sprintf("Code exceeds %d bytes", maxCodeBytes))
 	}
 
 	return lang, req.Code, nil

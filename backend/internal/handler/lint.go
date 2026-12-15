@@ -38,10 +38,10 @@ func (h *LintHandler) HandleLint(w http.ResponseWriter, r *http.Request) {
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		var maxErr *http.MaxBytesError
 		if errors.As(err, &maxErr) {
-			writeError(w, http.StatusRequestEntityTooLarge, "Request body too large")
+			writeError(w, http.StatusRequestEntityTooLarge, model.CodeBodyTooLarge, "Request body too large")
 			return
 		}
-		writeError(w, http.StatusBadRequest, "Invalid JSON request body")
+		writeError(w, http.StatusBadRequest, model.CodeInvalidJSON, "Invalid JSON request body")
 		return
 	}
 
@@ -58,22 +58,23 @@ func (h *LintHandler) HandleLint(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *LintHandler) handleLintError(w http.ResponseWriter, err error) {
+	var inputErr *model.InputError
 	switch {
-	case errors.Is(err, model.ErrInvalidInput):
-		writeError(w, http.StatusBadRequest, err.Error())
+	case errors.As(err, &inputErr):
+		writeError(w, http.StatusBadRequest, inputErr.Code, inputErr.Message)
 	case errors.Is(err, context.DeadlineExceeded):
 		h.logger.Warn("lint timed out", "error", err)
-		writeError(w, http.StatusGatewayTimeout, "Lint request timed out")
+		writeError(w, http.StatusGatewayTimeout, model.CodeTimeout, "Lint request timed out")
 	case errors.Is(err, context.Canceled):
 		h.logger.Info("lint canceled by client", "error", err)
 	default:
 		h.logger.Error("lint failed", "error", err)
-		writeError(w, http.StatusBadGateway, "Linter failed")
+		writeError(w, http.StatusBadGateway, model.CodeLinterFailed, "Linter failed")
 	}
 }
 
-func writeError(w http.ResponseWriter, status int, msg string) {
-	writeJSON(w, status, model.ErrorResponse{Error: msg})
+func writeError(w http.ResponseWriter, status int, code, msg string) {
+	writeJSON(w, status, model.ErrorResponse{Error: msg, Code: code})
 }
 
 func writeJSON(w http.ResponseWriter, status int, payload any) {
