@@ -163,24 +163,6 @@ Strict mode doesn't always succeed. When the model's output doesn't match the sc
 - If the retry fails too, the user gets a `502`.
 - **Trade-off:** the retry shares the request's 15s deadline. A slow first attempt leaves less time for the second, which can then end in a `504`.
 
-## Parsing the response
-
-Even with strict mode, I don't trust the reply (`service/parse.go`):
-
-- Invalid JSON or a missing `issues` key is an error (502).
-- `"issues": null` becomes `[]`, so the frontend never has to handle `null`.
-- `lines` and `explanation` are trimmed. `fix` is kept exactly as returned, because it's code and trimming would break the first line's indentation.
-- Issues with a blank `lines`, `explanation` or `fix` are dropped, and the number dropped is logged.
-- If Groq stops because of the token limit (`finish_reason: "length"`), the JSON is cut off, so it's treated as an error.
-- The raw reply is never logged, only its size, because it can echo the user's code.
-- **Trade-off:** a dropped issue could hide a real bug. It's rare, and it's logged.
-
-## Temperature
-
-- **Decision:** `temperature: 0.1`.
-- **Why:** a linter should be consistent. The same code should get the same (or nearly the same) review. That also makes caching meaningful: a cached answer is close to what a new call would return.
-- **Trade-off:** it's still not fully deterministic, and there's less variety. That's not a problem for this use case.
-
 ## Caching
 
 LLM calls are slow, cost tokens and count against rate limits so successful results are cached in memory (`internal/cache`).
