@@ -8,7 +8,6 @@ import (
 	"fmt"
 	"io"
 	"net/http"
-	"time"
 
 	"github.com/teruyukii/code-linter/backend/internal/model"
 	"github.com/teruyukii/code-linter/backend/internal/service"
@@ -16,7 +15,6 @@ import (
 
 const (
 	defaultBaseURL   = "https://api.groq.com/openai/v1"
-	httpTimeout      = 60 * time.Second
 	temperature      = 0.1
 	maxResponseBytes = 1 << 20 // 1 MiB
 )
@@ -30,12 +28,10 @@ type Client struct {
 
 func NewClient(apiKey, model string) *Client {
 	return &Client{
-		apiKey:  apiKey,
-		model:   model,
-		baseURL: defaultBaseURL,
-		httpClient: &http.Client{
-			Timeout: httpTimeout,
-		},
+		apiKey:     apiKey,
+		model:      model,
+		baseURL:    defaultBaseURL,
+		httpClient: &http.Client{},
 	}
 }
 
