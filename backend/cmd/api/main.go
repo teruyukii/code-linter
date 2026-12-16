@@ -1,3 +1,4 @@
+// Command api runs the HTTP server for the code-linter backend.
 package main
 
 import (

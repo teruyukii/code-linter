@@ -1,3 +1,4 @@
+// Package groq provides an HTTP client for Groq's chat completions API.
 package groq
 
 import (

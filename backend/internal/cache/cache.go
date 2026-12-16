@@ -1,3 +1,4 @@
+// Package cache implements a thread-safe, bounded in-memory TTL cache.
 package cache
 
 import (
