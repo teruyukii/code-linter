@@ -6,7 +6,13 @@ The frontend is React + Vite. The backend is a Go HTTP server that sends the cod
 
 ## Documentation in this repo
 
-You can check full documentation in /docs. [Read this first](/docs/README.md)
+The full documentation is in [`docs/`](docs/README.md). Start with the index there.
+
+| Doc                                                              | What it covers                                                                 |
+| ---------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| [Architecture](docs/01-architecture.md)                          | System overview, tech stack, request lifecycle, backend and frontend structure |
+| [LLM integration](docs/02-llm-integration.md)                    | Model choice, prompt design, structured output, parsing, caching               |
+| [Design decisions and improvements](docs/03-design-decisions.md) | Design choices, trade-offs, known limitations and future improvements          |
 
 ## Project structure
 
@@ -128,15 +134,21 @@ Response:
 
 `metadata.cached` is `true` when the same language and code were linted within `CACHE_TTL`.
 
-Errors return `{ "error": "<message>" }` with one of these statuses:
+Errors return `{ "error": "<message>" }`. The message is written for the user and can be shown as-is. Statuses:
 
-| Status | Meaning                                                               |
-| ------ | --------------------------------------------------------------------- |
-| 400    | Invalid JSON, missing or unsupported language, empty or too-long code |
-| 413    | Request body over 64 KiB                                              |
-| 502    | The LLM call failed or returned an invalid response                   |
-| 503    | Groq rate limit hit, try again later                                  |
-| 504    | Request timed out                                                     |
+| Status | Meaning                                                                       |
+| ------ | ----------------------------------------------------------------------------- |
+| 400    | Invalid JSON, missing or unsupported language, empty code, or code over 20 KB |
+| 413    | Request body over 64 KiB                                                      |
+| 502    | Groq returned an error, or its reply couldn't be parsed                       |
+| 503    | Groq is rate limiting or overloaded (Groq 429, 498 or 503), try again later   |
+| 504    | The review took longer than `REQUEST_TIMEOUT`                                 |
+
+Example error:
+
+```json
+{ "error": "Your code exceeds the 20 KB limit. Try linting a smaller snippet." }
+```
 
 Example:
 
