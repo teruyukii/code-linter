@@ -9,14 +9,13 @@ import (
 	"fmt"
 	"io"
 	"net/http"
-	"time"
 
+	"github.com/teruyukii/code-linter/backend/internal/model"
 	"github.com/teruyukii/code-linter/backend/internal/service"
 )
 
 const (
 	defaultBaseURL   = "https://api.groq.com/openai/v1"
-	httpTimeout      = 60 * time.Second
 	temperature      = 0.1
 	maxResponseBytes = 1 << 20 // 1 MiB
 )
@@ -30,12 +29,10 @@ type Client struct {
 
 func NewClient(apiKey, model string) *Client {
 	return &Client{
-		apiKey:  apiKey,
-		model:   model,
-		baseURL: defaultBaseURL,
-		httpClient: &http.Client{
-			Timeout: httpTimeout,
-		},
+		apiKey:     apiKey,
+		model:      model,
+		baseURL:    defaultBaseURL,
+		httpClient: &http.Client{},
 	}
 }
 
@@ -94,8 +91,11 @@ func (c *Client) send(ctx context.Context, body []byte) (string, error) {
 		return "", fmt.Errorf("groq: read response: %w", err)
 	}
 
-	if resp.StatusCode == http.StatusTooManyRequests {
-		return "", fmt.Errorf("%w: %w", service.ErrRateLimited, statusError(resp.StatusCode, data))
+	// 429 rate limit, 498 Groq capacity exceeded, 503 overloaded
+	if resp.StatusCode == http.StatusTooManyRequests ||
+		resp.StatusCode == 498 ||
+		resp.StatusCode == http.StatusServiceUnavailable {
+		return "", fmt.Errorf("%w: %w", model.ErrRateLimited, statusError(resp.StatusCode, data))
 	}
 	if resp.StatusCode != http.StatusOK {
 		return "", statusError(resp.StatusCode, data)
@@ -121,7 +121,7 @@ func statusError(status int, body []byte) error {
 	if err := json.Unmarshal(body, &errResp); err == nil && errResp.Error.Message != "" {
 		e := errResp.Error
 		if e.Code == "json_validate_failed" {
-			return fmt.Errorf("%w: status %d: %s failed_generation=%q", errJSONValidate, status, e.Message, e.FailedGeneration)
+			return fmt.Errorf("%w: status %d: %s failed_generation_bytes=%d", errJSONValidate, status, e.Message, len(e.FailedGeneration))
 		}
 		return fmt.Errorf("groq: status %d: %s", status, e.Message)
 	}

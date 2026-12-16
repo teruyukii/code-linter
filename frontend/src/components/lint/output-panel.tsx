@@ -37,6 +37,23 @@ function OutputPanel() {
   );
 }
 
+function errorTitle(status: number | null): string {
+  switch (status) {
+    case 0:
+      return "Connection error";
+    case 400:
+      return "Invalid input";
+    case 413:
+      return "Code too large";
+    case 503:
+      return "Linter is busy";
+    case 504:
+      return "Review timed out";
+    default:
+      return "Couldn't review code";
+  }
+}
+
 function OutputContent() {
   const status = useLintStore((s) => s.status);
   const result = useLintStore((s) => s.result);
@@ -51,11 +68,11 @@ function OutputContent() {
     );
   }
 
-  if (status === "error") {
+  if (status === "error" && error) {
     return (
       <Alert variant="destructive">
-        <AlertTitle>Request failed</AlertTitle>
-        <AlertDescription>{error}</AlertDescription>
+        <AlertTitle>{errorTitle(error.status)}</AlertTitle>
+        <AlertDescription>{error.message}</AlertDescription>
       </Alert>
     );
   }

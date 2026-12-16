@@ -31,7 +31,10 @@ export async function lint(
     });
   } catch (err) {
     if (signal?.aborted) throw err;
-    throw new ApiError(0, "Cannot reach server");
+    throw new ApiError(
+      0,
+      "Couldn't reach the server. Check your connection and try again.",
+    );
   }
 
   const body: unknown = await res.json().catch(() => null);
@@ -44,7 +47,10 @@ export async function lint(
   }
 
   if (!isLintResponse(body)) {
-    throw new ApiError(res.status, "Invalid response from server");
+    throw new ApiError(
+      res.status,
+      "Got an unexpected response from the server. Please try again.",
+    );
   }
   return body;
 }
