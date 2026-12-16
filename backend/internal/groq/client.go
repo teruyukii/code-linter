@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/teruyukii/code-linter/backend/internal/model"
 	"github.com/teruyukii/code-linter/backend/internal/service"
 )
 
@@ -93,8 +94,11 @@ func (c *Client) send(ctx context.Context, body []byte) (string, error) {
 		return "", fmt.Errorf("groq: read response: %w", err)
 	}
 
-	if resp.StatusCode == http.StatusTooManyRequests {
-		return "", fmt.Errorf("%w: %w", service.ErrRateLimited, statusError(resp.StatusCode, data))
+	// 429 rate limit, 498 Groq capacity exceeded, 503 overloaded
+	if resp.StatusCode == http.StatusTooManyRequests ||
+		resp.StatusCode == 498 ||
+		resp.StatusCode == http.StatusServiceUnavailable {
+		return "", fmt.Errorf("%w: %w", model.ErrRateLimited, statusError(resp.StatusCode, data))
 	}
 	if resp.StatusCode != http.StatusOK {
 		return "", statusError(resp.StatusCode, data)

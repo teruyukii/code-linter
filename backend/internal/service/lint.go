@@ -5,7 +5,6 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"log/slog"
 	"strings"
@@ -27,13 +26,6 @@ type CompletionRequest struct {
 type LLM interface {
 	Complete(ctx context.Context, req CompletionRequest) (string, error)
 }
-
-var ErrRateLimited = errors.New("llm rate limited")
-
-type rateLimitedError struct{ err error }
-
-func (e rateLimitedError) Error() string   { return e.err.Error() }
-func (e rateLimitedError) Unwrap() []error { return []error{model.ErrRateLimited, e.err} }
 
 type Cache interface {
 	Get(key string) (model.LintResponse, bool)
@@ -75,9 +67,6 @@ func (s *LintService) Lint(ctx context.Context, req model.LintRequest) (model.Li
 
 	raw, err := s.llm.Complete(ctx, buildPrompts(lang, code))
 	if err != nil {
-		if errors.Is(err, ErrRateLimited) {
-			err = rateLimitedError{err}
-		}
 		return model.LintResponse{}, fmt.Errorf("llm completion: %w", err)
 	}
 
