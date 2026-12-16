@@ -11,7 +11,10 @@ import (
 	"github.com/teruyukii/code-linter/backend/internal/model"
 )
 
-const maxRequestBodyBytes = 64 << 10 // 64 KiB
+const (
+	maxRequestBodyBytes       = 64 << 10 // 64 KiB
+	statusClientClosedRequest = 499
+)
 
 type Linter interface {
 	Lint(ctx context.Context, req model.LintRequest) (model.LintResponse, error)
@@ -70,6 +73,7 @@ func (h *LintHandler) handleLintError(w http.ResponseWriter, err error) {
 		writeError(w, http.StatusGatewayTimeout, "Lint request timed out")
 	case errors.Is(err, context.Canceled):
 		h.logger.Info("lint canceled by client", "error", err)
+		w.WriteHeader(statusClientClosedRequest)
 	default:
 		h.logger.Error("lint failed", "error", err)
 		writeError(w, http.StatusBadGateway, "Linter failed")
