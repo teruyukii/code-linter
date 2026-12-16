@@ -8,7 +8,7 @@ For this project, the LLM is what actually finds the bugs. The backend builds a 
 - **Model:** `openai/gpt-oss-120b` by default. It can be changed with `GROQ_MODEL`.
 - **Why 120b and not 20b:** I started with `openai/gpt-oss-20b`. It had two problems:
   - It failed strict JSON output (`json_validate_failed`) more often.
-  - On code that couldn't compile, it reasoned at length about whether the code was a bug. Adding compile errors to the prompt's scope fixed that part (see [Prompt evaluation](#prompt-evaluation)).
+  - On code that couldn't compile, it got stuck deciding whether the code was a logic error and never produced valid strict output. Adding compile errors to the prompt's scope fixed that part (see [Prompt evaluation](#prompt-evaluation)).
 
   The 120b model makes strict output failures rarer, and it's still fast enough on Groq.
 
@@ -253,5 +253,5 @@ Expected: an issue on Line 3. The function is called `add` but subtracts, and th
 
 What I changed because of testing:
 
-- **Compile errors added to the scope**. At first the prompt only asked for logic bugs. On code that couldn't compile, `gpt-oss-20b` reasoned at length about whether it counted as a bug. Telling it to report compile errors as issues fixed that.
+- **Compile errors added to the scope**. At first the prompt only asked for logic bugs. On code that couldn't compile, like `func main() { return x + y }`, `gpt-oss-20b` got stuck in a loop deciding whether it was a logic error, and the request failed with `json_validate_failed`. Telling it to report compile errors as issues fixed that.
 - **Default model changed to `gpt-oss-120b`**, because 20b failed strict JSON output more often.
