@@ -124,7 +124,7 @@ func statusError(status int, body []byte) error {
 	if err := json.Unmarshal(body, &errResp); err == nil && errResp.Error.Message != "" {
 		e := errResp.Error
 		if e.Code == "json_validate_failed" {
-			return fmt.Errorf("%w: status %d: %s failed_generation=%q", errJSONValidate, status, e.Message, e.FailedGeneration)
+			return fmt.Errorf("%w: status %d: %s failed_generation_bytes=%d", errJSONValidate, status, e.Message, len(e.FailedGeneration))
 		}
 		return fmt.Errorf("groq: status %d: %s", status, e.Message)
 	}

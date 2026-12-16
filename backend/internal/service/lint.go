@@ -72,8 +72,7 @@ func (s *LintService) Lint(ctx context.Context, req model.LintRequest) (model.Li
 
 	issues, dropped, err := parseIssues(raw)
 	if err != nil {
-		s.logger.Error("unparseable llm response", "error", err, "response_bytes", len(raw))
-		return model.LintResponse{}, fmt.Errorf("parse llm response: %w", err)
+		return model.LintResponse{}, fmt.Errorf("parse llm response (%d bytes): %w", len(raw), err)
 	}
 	if dropped > 0 {
 		s.logger.Warn("dropped incomplete issues from llm response", "dropped", dropped)
