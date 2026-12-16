@@ -5,7 +5,6 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"log/slog"
 	"strings"
@@ -27,13 +26,6 @@ type CompletionRequest struct {
 type LLM interface {
 	Complete(ctx context.Context, req CompletionRequest) (string, error)
 }
-
-var ErrRateLimited = errors.New("llm rate limited")
-
-type rateLimitedError struct{ err error }
-
-func (e rateLimitedError) Error() string   { return e.err.Error() }
-func (e rateLimitedError) Unwrap() []error { return []error{model.ErrRateLimited, e.err} }
 
 type Cache interface {
 	Get(key string) (model.LintResponse, bool)
@@ -75,16 +67,12 @@ func (s *LintService) Lint(ctx context.Context, req model.LintRequest) (model.Li
 
 	raw, err := s.llm.Complete(ctx, buildPrompts(lang, code))
 	if err != nil {
-		if errors.Is(err, ErrRateLimited) {
-			err = rateLimitedError{err}
-		}
 		return model.LintResponse{}, fmt.Errorf("llm completion: %w", err)
 	}
 
 	issues, dropped, err := parseIssues(raw)
 	if err != nil {
-		s.logger.Error("unparseable llm response", "error", err, "response_bytes", len(raw))
-		return model.LintResponse{}, fmt.Errorf("parse llm response: %w", err)
+		return model.LintResponse{}, fmt.Errorf("parse llm response (%d bytes): %w", len(raw), err)
 	}
 	if dropped > 0 {
 		s.logger.Warn("dropped incomplete issues from llm response", "dropped", dropped)
@@ -114,7 +102,7 @@ func validate(req model.LintRequest) (lang, code string, err error) {
 		return "", "", model.NewInputError("Code is required")
 	}
 	if len(req.Code) > maxCodeBytes {
-		return "", "", model.NewInputError(fmt.Sprintf("Code exceeds %d bytes", maxCodeBytes))
+		return "", "", model.NewInputError(fmt.Sprintf("Your code exceeds the %d KB limit. Try linting a smaller snippet.", maxCodeBytes/1000))
 	}
 
 	return lang, req.Code, nil

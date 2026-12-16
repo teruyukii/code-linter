@@ -4,12 +4,17 @@ import type { Language, LintResponse } from "@/types/lint";
 
 type LintStatus = "idle" | "loading" | "success" | "error";
 
+type LintError = {
+  status: number | null;
+  message: string;
+};
+
 type LintState = {
   language: Language;
   code: string;
   status: LintStatus;
   result: LintResponse | null;
-  error: string | null;
+  error: LintError | null;
   setLanguage: (language: Language) => void;
   setCode: (code: string) => void;
   lint: () => Promise<void>;
@@ -53,7 +58,13 @@ export const useLintStore = create<LintState>()((set, get) => ({
       if (current.signal.aborted) return;
       set({
         status: "error",
-        error: err instanceof ApiError ? err.message : "Unexpected error",
+        error:
+          err instanceof ApiError
+            ? { status: err.status, message: err.message }
+            : {
+                status: null,
+                message: "Something unexpected happened. Please try again.",
+              },
       });
     } finally {
       if (controller === current) controller = null;

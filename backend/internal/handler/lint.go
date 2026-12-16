@@ -11,7 +11,10 @@ import (
 	"github.com/teruyukii/code-linter/backend/internal/model"
 )
 
-const maxRequestBodyBytes = 64 << 10 // 64 KiB
+const (
+	maxRequestBodyBytes       = 64 << 10 // 64 KiB
+	statusClientClosedRequest = 499
+)
 
 type Linter interface {
 	Lint(ctx context.Context, req model.LintRequest) (model.LintResponse, error)
@@ -38,7 +41,7 @@ func (h *LintHandler) HandleLint(w http.ResponseWriter, r *http.Request) {
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		var maxErr *http.MaxBytesError
 		if errors.As(err, &maxErr) {
-			writeError(w, http.StatusRequestEntityTooLarge, "Request body too large")
+			writeError(w, http.StatusRequestEntityTooLarge, "Your code exceeds the 20 KB limit. Try linting a smaller snippet.")
 			return
 		}
 		writeError(w, http.StatusBadRequest, "Invalid JSON request body")
@@ -64,15 +67,16 @@ func (h *LintHandler) handleLintError(w http.ResponseWriter, err error) {
 		writeError(w, http.StatusBadRequest, inputErr.Message)
 	case errors.Is(err, model.ErrRateLimited):
 		h.logger.Warn("lint rate limited", "error", err)
-		writeError(w, http.StatusServiceUnavailable, "Linter is busy, please try again later")
+		writeError(w, http.StatusServiceUnavailable, "The service is temporarily busy. Wait a moment and try again.")
 	case errors.Is(err, context.DeadlineExceeded):
 		h.logger.Warn("lint timed out", "error", err)
-		writeError(w, http.StatusGatewayTimeout, "Lint request timed out")
+		writeError(w, http.StatusGatewayTimeout, "The review took too long. Try a smaller snippet or try again.")
 	case errors.Is(err, context.Canceled):
 		h.logger.Info("lint canceled by client", "error", err)
+		w.WriteHeader(statusClientClosedRequest)
 	default:
 		h.logger.Error("lint failed", "error", err)
-		writeError(w, http.StatusBadGateway, "Linter failed")
+		writeError(w, http.StatusBadGateway, "Something went wrong while analyzing your code. Please try again.")
 	}
 }
 
