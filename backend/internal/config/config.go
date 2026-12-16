@@ -48,7 +48,7 @@ func Load() (*Config, error) {
 	return &Config{
 		Port:           getEnvOrDefault("PORT", "8080"),
 		GroqAPIKey:     apiKey,
-		GroqModel:      getEnvOrDefault("GROQ_MODEL", "openai/gpt-oss-20b"),
+		GroqModel:      getEnvOrDefault("GROQ_MODEL", "openai/gpt-oss-120b"),
 		CacheTTL:       cacheTTL,
 		CacheMaxItems:  cacheMaxItems,
 		RequestTimeout: reqTimeout,

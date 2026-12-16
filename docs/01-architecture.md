@@ -2,7 +2,7 @@
 
 ## Overview
 
-This repository contains frontend in react and backend in golang. A react app talks to go api, which wraps Groq's chat completions endpoint and caches successful results in memory.
+This repository contains frontend in react and backend in golang. A React frontend talks to a Go API, which wraps Groq's chat completions endpoint and caches successful results in memory.
 
 ```mermaid
 flowchart LR
@@ -69,7 +69,7 @@ sequenceDiagram
     Store->>API: POST /lint { language, code }
     API->>API: Logger -> CORS -> 64 KiB cap -> JSON decode -> 15s ctx timeout
     API->>Service: Lint(ctx, req)
-    Service->>Service: Validate & normalize language, check <= 20 KB
+    Service->>Service: Validate & normalize language, check <= 20,000 bytes
     Service->>Cache: Get(sha256(lang + "\x00" + code))
 
     alt Cache hit
@@ -86,7 +86,8 @@ sequenceDiagram
     end
 
     API-->>Store: 200 JSON (or mapped 4xx/5xx error)
-    Store->>Store: Runtime shape check (isLintResponse) -> status="success" / "error"
+    Note over Store,API: lib/api.ts checks the shape (isLintResponse) before the store sees it
+    Store->>Store: status="success" / "error"
     Store-->>UI: Render IssueCards, empty state, or error Alert
 ```
 
@@ -94,10 +95,10 @@ sequenceDiagram
 2. `lib/api.ts` sends `POST /lint` with `{ language, code }`.
 3. Middleware logs the request and handles CORS headers.
 4. `handler/lint.go` caps the body at 64 KiB, decodes the JSON, and sets a 15s context timeout.
-5. `service/lint.go` validates the language and code (max 20 KB), then checks the in-memory cache.
+5. `service/lint.go` validates the language and code (max 20,000 bytes), then checks the in-memory cache.
 6. If cache miss, it numbers the lines, builds the prompt + strict JSON schema, and calls Groq.
 7. The service parses the reply, drops any blank issues, caches the result, and returns `200 OK`.
-8. The frontend checks the response shape and renders the issue cards, an empty state, or an error alert.
+8. `lib/api.ts` checks the response shape, then the store updates and the UI renders the issue cards, an empty state, or an error alert.
 
 ## Backend Structure
 
@@ -115,12 +116,10 @@ sequenceDiagram
 
 ### Layers and dependencies
 
-The architecture in backend applies the (clean architecture-liked) layered architecture that has domain, handler, service. Its dependency flow will be like this diagram.
+The backend is layered: handler >> service >> groq/cache. Each layer depends on a small interface defined by the layer that uses it, and only `cmd/api/main.go` wires the concrete types together.
 
 ```mermaid
 flowchart LR
-    main["cmd/api/main.go (wires everything)"]
-
     handler -- "handler.Linter" --> service
     service -- "service.LLM" --> groq
     service -- "service.Cache" --> cache
@@ -161,8 +160,6 @@ flowchart LR
 | Server idle timeout       | `60s`                     | `cmd/api/main.go` | Closes idle keep-alive connections                             |
 | Shutdown timeout          | `10s`                     | `cmd/api/main.go` | Caps how long graceful shutdown waits                          |
 
-<!-- TODO: Add frontend arch -->
-
 ## Frontend Structure
 
 ### Component structure
@@ -199,4 +196,4 @@ All shared state lives in `src/stores/lint-store.ts`:
 
 ### API Contract
 
-The TypeScript types in `frontend/src/types/lint.ts` mirror the Go structs in `backend/internal/model/lint.go`.
+The TypeScript types in `frontend/src/types/lint.ts` mirror the Go structs in `backend/internal/model/lint.go`. For the request and response shapes, see the [API reference](../README.md#api) in the root README.
