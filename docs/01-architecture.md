@@ -136,15 +136,17 @@ flowchart LR
 
 `service` classifies what failed using domain errors in `model`, and `handler/lint.go` (`handleLintError`) decides the HTTP status code. Every error comes back as `{"error": "<message>"}`:
 
-| Failure                                                 | HTTP Status      | Response to client                                                     |
-| ------------------------------------------------------- | ---------------- | ---------------------------------------------------------------------- |
-| Body exceeds 64 KiB                                     | `413`            | `Request body too large`                                               |
-| Malformed JSON                                          | `400`            | `Invalid JSON request body`                                            |
-| Validation (`model.InputError`)                         | `400`            | Specific message (e.g. `Code is required`, `Unsupported language ...`) |
-| Groq 429 (`model.ErrRateLimited`)                       | `503`            | `Linter is busy, please try again later`                               |
-| Context timeout (`context.DeadlineExceeded`)            | `504`            | `Lint request timed out`                                               |
-| Client disconnected (`context.Canceled`)                | _(none written)_ | Logged only                                                            |
-| Anything else (Groq 4xx/5xx, truncated reply, bad JSON) | `502`            | `Linter failed`                                                        |
+| Failure                                                 | HTTP Status | Response to client                                                        |
+| ------------------------------------------------------- | ----------- | ------------------------------------------------------------------------- |
+| Body exceeds 64 KiB                                     | `413`       | `Your code exceeds the 20 KB limit. Try linting a smaller snippet.`       |
+| Malformed JSON                                          | `400`       | `Invalid JSON request body`                                               |
+| Validation (`model.InputError`)                         | `400`       | Specific message (e.g. `Code is required`, `Unsupported language "rust"`) |
+| Groq 429 (`model.ErrRateLimited`)                       | `503`       | `The service is temporarily busy. Wait a moment and try again.`           |
+| Context timeout (`context.DeadlineExceeded`)            | `504`       | `The review took too long. Try a smaller snippet or try again.`           |
+| Client disconnected (`context.Canceled`)                | `499`       | No body. The client is gone, so the status only shows up in the logs      |
+| Anything else (Groq 4xx/5xx, truncated reply, bad JSON) | `502`       | `Something went wrong while analyzing your code. Please try again.`       |
+
+The frontend shows the backend's `error` text as is. `lib/api.ts` only uses its own message when the server can't be reached or the response has the wrong shape.
 
 ### Timeouts & limits
 
@@ -154,7 +156,6 @@ flowchart LR
 | Code size cap             | `20,000 bytes`            | `service/lint.go` | Bounds token usage, latency, and cost                          |
 | Groq response cap         | `1 MiB`                   | `groq/client.go`  | Avoids reading an unbounded upstream body                      |
 | Lint context deadline     | `REQUEST_TIMEOUT` (`15s`) | `handler/lint.go` | Single source of truth for request latency; propagates to Groq |
-| Groq HTTP client timeout  | `60s`                     | `groq/client.go`  | Fallback safety net behind the context deadline                |
 | Server read header / read | `5s` / `10s`              | `cmd/api/main.go` | Prevents slow clients from tying up sockets                    |
 | Server write timeout      | `REQUEST_TIMEOUT + 5s`    | `cmd/api/main.go` | Gives the handler room to flush a `504`                        |
 | Server idle timeout       | `60s`                     | `cmd/api/main.go` | Closes idle keep-alive connections                             |
