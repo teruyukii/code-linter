@@ -102,7 +102,7 @@ func validate(req model.LintRequest) (lang, code string, err error) {
 		return "", "", model.NewInputError("Code is required")
 	}
 	if len(req.Code) > maxCodeBytes {
-		return "", "", model.NewInputError(fmt.Sprintf("Code exceeds %d bytes", maxCodeBytes))
+		return "", "", model.NewInputError(fmt.Sprintf("Your code exceeds the %d KB limit. Try linting a smaller snippet.", maxCodeBytes/1000))
 	}
 
 	return lang, req.Code, nil
