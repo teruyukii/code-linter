@@ -18,6 +18,7 @@ The full documentation is in [`docs/`](docs/README.md). Start with the index the
 
 ```
 .
+├── docker-compose.yml    runs backend + frontend
 ├── backend/              Go API server
 │   ├── cmd/api/          entrypoint (main.go)
 │   └── internal/
@@ -36,8 +37,6 @@ The full documentation is in [`docs/`](docs/README.md). Start with the index the
 
 ## Requirements
 
-- Go 1.27+
-- Node.js 22+ and [pnpm](https://pnpm.io)
 - A Groq API key ([console.groq.com/keys](https://console.groq.com/keys))
 
 ## Setup
@@ -49,7 +48,18 @@ git clone https://github.com/teruyukii/code-linter.git
 cd code-linter
 ```
 
-### Backend
+### With Docker
+
+```bash
+cp backend/.env.example backend/.env    # then set GROQ_API_KEY
+docker compose up --build
+```
+
+Open `http://localhost:5173`. The API is on `http://localhost:8080`.
+
+### Without Docker
+
+#### Backend
 
 ```bash
 cd backend
@@ -59,7 +69,7 @@ go run ./cmd/api
 
 The server listens on `http://localhost:8080`.
 
-### Frontend
+#### Frontend
 
 In a second terminal:
 
