@@ -1,3 +1,5 @@
+// Package service implements code linting orchestration, prompt construction,
+// response parsing, and result caching.
 package service
 
 import (

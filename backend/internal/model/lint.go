@@ -1,3 +1,4 @@
+// Package model defines domain types, API payloads, and shared error types.
 package model
 
 var SupportedLanguages = map[string]bool{

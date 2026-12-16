@@ -1,3 +1,4 @@
+// Package handler provides HTTP handlers and middleware for the lint API.
 package handler
 
 import (
