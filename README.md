@@ -4,6 +4,10 @@ An AI code linter. Paste Go or TypeScript into the web UI and get back a list of
 
 The frontend is React + Vite. The backend is a Go HTTP server that sends the code to an LLM on [Groq](https://groq.com) with a strict JSON schema and caches the results in memory.
 
+## Documentation in this repo
+
+You can check full documentation in /docs. [Read this first](/docs/README.md)
+
 ## Project structure
 
 ```
