@@ -165,6 +165,38 @@ flowchart LR
 
 ## Frontend Structure
 
-### Frontend – Tech Stack
+### Component structure
 
-### State management
+The UI is a single page split into two columns (`InputPanel` on the left, `OutputPanel` on the right).
+
+```mermaid
+flowchart TD
+    App --> InputPanel["InputPanel (language select, Lint button)"]
+    App --> OutputPanel["OutputPanel (Cached badge + status views)"]
+    InputPanel --> EditorIn["CodeEditor (editable)"]
+    OutputPanel --> IssueCard["IssueCard"]
+    IssueCard --> EditorFix["CodeEditor (read-only)"]
+
+    InputPanel -. "reads & calls actions" .-> Store["stores/lint-store.ts"]
+    OutputPanel -. "reads via selectors" .-> Store
+    Store --> ApiClient["lib/api.ts (POST /lint)"]
+```
+
+- `src/components/lint/` holds the app-specific components (`InputPanel`, `OutputPanel`, `IssueCard`).
+- `src/components/ui/` holds shadcn/ui components.
+- `src/components/code-editor.tsx` wraps CodeMirror once and gets reused in two places: editable in `InputPanel`, and read-only in `IssueCard` with `firstLineNumber`.
+
+### State management and request cancellation
+
+All shared state lives in `src/stores/lint-store.ts`:
+
+- **State:** `language`, `code`, `status` (`"idle" | "loading" | "success" | "error"`), `result`, and `error`.
+- **Single status union:** Using one `status` field instead of separate `isLoading`/`hasError` flags guarantees `OutputPanel` only renders one clean state at a time.
+- **Cancellation:** A module-level `AbortController` (kept outside reactive state since nothing renders it) aborts any pending request whenever you click **Lint** again, switch languages, or edit the code.
+  - Aborting cancels the browser `fetch`, which cancels `r.Context()` on the Go backend and stops the Groq call too.
+  - Editing code or switching languages clears the old `result`.
+- **Selectors:** Components subscribe with selectors like `useLintStore((s) => s.status)` so typing in the editor doesn't re-render unrelated parts of the UI.
+
+### API Contract
+
+The TypeScript types in `frontend/src/types/lint.ts` mirror the Go structs in `backend/internal/model/lint.go`.
