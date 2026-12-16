@@ -86,13 +86,6 @@ Some of these rules are referenced by the official docs, for example:
 - [MDN: `Array.prototype.sort()`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/sort): with no comparator it sorts as strings, and it sorts in place.
 - [MDN: Nullish coalescing operator (`??`)](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/Nullish_coalescing): `??` only falls back for `null` or `undefined`, while `||` falls back for any falsy value.
 
-<!-- ### Why it's written this way
-
-- Requiring a concrete trigger and consequence for each finding cuts down false positives.
-- Skipping style keeps the output focused on things that are actually broken.
-- The language guidance tells the model what _isn't_ a bug (e.g. Go 1.22 loop variables, reading a nil map), which is where LLMs most often make things up.
-- **Trade-off:** the system prompt is long, so every request uses more tokens. Real problems that aren't bugs (style, security smells) are never reported. -->
-
 ### Line numbers
 
 The backend adds line numbers before sending the code (`numberLines`):
@@ -195,13 +188,13 @@ The messages the user sees for each status are in [Error handling](01-architectu
 
 | Failure                                   | Status                        |
 | ----------------------------------------- | ----------------------------- |
-| Groq rate limit (429)                     | 503                           |
+| Groq rate limit or overload (429/498/503) | 503                           |
 | Groq is slower than `REQUEST_TIMEOUT`     | 504                           |
 | `json_validate_failed` (after one retry)  | 502                           |
 | Cut-off reply (`finish_reason: "length"`) | 502                           |
 | Invalid JSON or missing `issues`          | 502                           |
 | Some issues have blank fields             | 200 with the remaining issues |
-| Other Groq error (4xx/5xx)                | 502                           |
+| Other Groq error (other 4xx/5xx)          | 502                           |
 | User leaves before the answer             | 499 (nobody receives it)      |
 
 ### Edge cases the backend doesn't check

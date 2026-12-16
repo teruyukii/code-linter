@@ -120,7 +120,7 @@ Response:
   "language": "go",
   "issues": [
     {
-      "lines": "4",
+      "lines": "Line 4",
       "explanation": "x is declared and not used.",
       "fix": "Remove x or use it."
     }

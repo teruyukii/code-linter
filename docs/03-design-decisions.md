@@ -44,7 +44,7 @@ This doc explains what I chose, what I didn't, and what it costs for this projec
   - Strict mode sometimes fails with `json_validate_failed`, so the client retries once.
   - Strict mode allows empty strings. I tried `minLength: 1` in the schema, but Groq enforces it by failing the whole request rather than preventing the empty string, which would lose the valid issues too. So blank issues are dropped one by one in `parseIssues` instead.
 
-### 7. API endpoint and error handling
+### 6. API endpoint and error handling
 
 - **Decision:**
   - A single `POST /lint` endpoint on the standard library's `net/http`, with no framework.
@@ -55,14 +55,14 @@ This doc explains what I chose, what I didn't, and what it costs for this projec
   - Users get short, friendly messages. Groq's error details are logged but never sent to the client.
 - **Trade-off:** CORS and request logging are written by hand, and there's no panic recovery middleware.
 
-### 8. Caching
+### 7. Caching
 
 - **Decision:** an in-memory cache with a TTL and a size limit (`internal/cache`). The key is `sha256(language + "\x00" + code)`, and only successful results are stored.
 - **Why:** LLM calls are slow, cost tokens and count against Groq's rate limits. A cache hit skips Groq completely.
 - **Alternatives:** Redis may survives restarts and works across instances.
 - **Trade-off:** the cache is lost on restart and not shared between instances.
 
-### 9. Frontend state
+### 8. Frontend state
 
 - **Decision:** a zustand store (`stores/lint-store.ts`) with a single `status` field (`"idle" | "loading" | "success" | "error"`), and the request in flight is cancelled whenever it becomes stale.
 - **Why:**
